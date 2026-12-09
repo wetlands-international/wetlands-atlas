@@ -63,7 +63,7 @@ The schemas of every file are in [`app/scripts/seed/files.ts`](../../app/scripts
 | `categories.json` | 7 | `categories`, `categories_locales`, `categories_rels` (default indicators) | By hand (no notebook) |
 | `indicators.json` | 20 | `indicators`, `indicators_locales` | By hand (no notebook) |
 | `locations.json` | 46,772 (~230 MB) | `locations`, `locations_locales` | Notebooks [`05`](../notebooks/05_locations_preparation.ipynb) (Sahel) and [`05b`](../notebooks/05b_europe_locations_preparations.ipynb) (Europe) |
-| `indicator-data.json` | 93,657 (~70 MB) | `indicator_data` | Notebooks [`06a`](../notebooks/06a_mitigation_data_preparation.ipynb), [`06b`](../notebooks/06b_costs_data_preparation.ipynb), [`07a_UPDATED`](../notebooks/07a_UPDATED_wetlands_inventory_data.ipynb), [`07b`](../notebooks/07b_wetlands_ramsar_data.ipynb), [`07c`](../notebooks/07c_europe_wetlands_atlas_data.ipynb), [`08`](../notebooks/08_ndp_data.ipynb) |
+| `indicator-data.json` | 93,670 (~70 MB) | `indicator_data` | Notebooks [`06a`](../notebooks/06a_mitigation_data_preparation.ipynb), [`06b`](../notebooks/06b_costs_data_preparation.ipynb), [`07a_UPDATED`](../notebooks/07a_UPDATED_wetlands_inventory_data.ipynb), [`07b`](../notebooks/07b_wetlands_ramsar_data.ipynb), [`07c`](../notebooks/07c_europe_wetlands_atlas_data.ipynb), [`08`](../notebooks/08_ndp_data.ipynb) |
 
 ### `regions.json`
 
@@ -262,7 +262,7 @@ Records per indicator and the notebook that generates them:
 | Indicator | Records | Record ID prefix | Notebook |
 | --- | --- | --- | --- |
 | `sahel-wetlands-mitigation-potential` | 27 | `mitigation-` | [`06a_mitigation_data_preparation`](../notebooks/06a_mitigation_data_preparation.ipynb) |
-| `sahel-cost-of-intervention` | 14 | `sahel-costs-` | [`06b_costs_data_preparation`](../notebooks/06b_costs_data_preparation.ipynb) |
+| `sahel-cost-of-intervention` | 27 | `sahel-costs-` | [`06b_costs_data_preparation`](../notebooks/06b_costs_data_preparation.ipynb) |
 | `sahel-return-on-investment` | 23 | `sahel-roi-` | [`06b_costs_data_preparation`](../notebooks/06b_costs_data_preparation.ipynb) |
 | `sahel-wetland-types-get` | 2,068 | `wetland-types-` | [`07a_UPDATED_wetlands_inventory_data`](../notebooks/07a_UPDATED_wetlands_inventory_data.ipynb) (`07a_wetlands_inventory_data` and `07a_DEPRECATED_…` are older versions) |
 | `sahel-wetland-types-ramsar` | 2,067 | `wetland-ramsar-` | [`07b_wetlands_ramsar_data`](../notebooks/07b_wetlands_ramsar_data.ipynb) |
@@ -277,9 +277,10 @@ Records per indicator and the notebook that generates them:
 - Indicator IDs are region-prefixed (`sahel-wetland-types-get`), and location IDs are `{region}_{type}_{code}` (`sahel_adminregion_mli`, `sahel_global`).
 - Labels aren't written into the indicator data: they live in the `labels` of `indicators.json`.
 
-Known caveats of the Sahel notebooks (December 2026):
+`06b` gives the same cost data to the global location and every country of the region, numbered `sahel-costs-0` (global) then by country ID, so the IDs stay stable while the countries don't change.
 
-- `06b` gives the cost data, which is the same for every location, to the first 14 `admin_region`/`global` locations of `locations.json`. Today only `sahel_global` and 13 of the 26 countries have cost data, and a re-run would assign it to a different set of locations. Decide which locations should have it before re-running.
+Known caveat of the Sahel notebooks (December 2026):
+
 - `07b` reads the current Ramsar shapefiles on GCS, which give different values from the committed file for `sahel_global` and a few countries (43 chart items). Review that diff before committing a re-run.
 
 ### Hand-edited files and `data:export`
