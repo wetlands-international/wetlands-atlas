@@ -37,8 +37,6 @@ export function formatPercentage(
 
 export function formatHA(value: number, options?: Intl.NumberFormatOptions) {
   const v = Intl.NumberFormat("en-US", {
-    notation: "compact",
-    compactDisplay: "short",
     minimumFractionDigits: 0,
     maximumFractionDigits: 2,
     style: "unit",
@@ -47,5 +45,5 @@ export function formatHA(value: number, options?: Intl.NumberFormatOptions) {
     ...options,
   });
 
-  return v.format(value).replace(/(\d+)([A-Za-z]+)/, "$1 $2");
+  return v.format(value);
 }

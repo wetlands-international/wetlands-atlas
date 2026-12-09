@@ -34,12 +34,12 @@ describe("formatPercentage", () => {
 
 describe("formatHA", () => {
   it("formats numbers into hectares with default options", () => {
-    expect(formatHA(1234567)).toBe("1.23 M ha");
-    expect(formatHA(1000)).toBe("1 K ha");
+    expect(formatHA(1234567.891)).toBe("1,234,567.89 ha");
+    expect(formatHA(1000)).toBe("1,000 ha");
   });
 
   it("formats numbers into hectares with custom options", () => {
-    expect(formatHA(1234567, { maximumFractionDigits: 1 })).toBe("1.2 M ha");
-    expect(formatHA(1000, { minimumFractionDigits: 2 })).toBe("1.00 K ha");
+    expect(formatHA(1234567.891, { maximumFractionDigits: 1 })).toBe("1,234,567.9 ha");
+    expect(formatHA(1000, { minimumFractionDigits: 2 })).toBe("1,000.00 ha");
   });
 });
