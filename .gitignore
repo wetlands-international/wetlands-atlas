@@ -9,7 +9,7 @@
 CLAUDE.md
 /.claude
 /.superpowers
-docs/
+/docs/
 # database dumps and raw data, never commit
 *.dump
 data-processing/data insert.sql
