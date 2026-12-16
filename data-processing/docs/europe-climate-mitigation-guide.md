@@ -39,7 +39,7 @@ git show d52fc4d^:app-initial-data/categories.json | git lfs smudge > /tmp/categ
 git show d52fc4d^:app-initial-data/indicators.json | git lfs smudge > /tmp/indicators-before.json
 ```
 
-**How the pieces fit.** The front end needs four things for a widget to work, and each lives in a different place:
+**How the pieces fit.** The front end needs five things for a widget to work, and each lives in a different place:
 
 | Piece | Where | Who writes it |
 | --- | --- | --- |
@@ -97,7 +97,7 @@ Changes from `06a`:
      "indicator": "europe-wetlands-mitigation-potential",
      "location": "europe_adminregion_alb",
      "data": [
-       { "id": "mitigation-europe_adminregion_alb-0", "type": "restoration", "unit": "tCO2e/ha", "color": "#98ed93", "group": "non-wetlands", "label": "reforestation", "value": 136.35, "format": "number" }
+       { "id": "mitigation-europe_adminregion_alb-0", "type": "restoration", "unit": "tCO2e/ha", "color": "#98ed93", "group": "non-wetlands", "label": "reforestation", "value": 54.0851, "format": "number" }
      ]
    }
    ```
@@ -112,7 +112,22 @@ For **costs** and **return on investment**, follow `06b` the same way: the costs
 Before committing `indicator-data.json`:
 
 - Review the counts printed by `save_indicator_data` (updated / added / removed), and that no other indicator changed.
-- The file is exported from the database with the keys of each chart item in Postgres JSONB order (`id`, `type`, `unit`, `color`, `group`, `label`, `value`, `format`). Write the new items in that order, so that the next export doesn't rewrite them.
+- The file is exported from the database with the keys of each chart item in Postgres JSONB order (`id`, `type`, `unit`, `color`, `group`, `label`, `value`, `format`). Write the new items in that order, so that the next export doesn't rewrite them. `06a` builds its items in another order (`id`, `type`, `group`, `label`, `color`, `value`, `format`, `unit`), so reorder the dict in the copy:
+
+  ```python
+  {
+      "id": f"mitigation-{location}-{j}",
+      "type": row['type'],
+      "unit": "tCO2e/ha",
+      "color": row['color'],
+      "group": row['group'],
+      "label": row['intervention'],
+      "value": row['value'],
+      "format": "number",
+  }
+  ```
+
+  The same applies to the costs and return-on-investment items copied from `06b`, built as `id`, `type`, `label`, `value`, `unit`, `format`, `group`, `color`.
 - Write whole amounts as integers (`46`, not `46.0`): pandas reads a column with empty cells as float.
 
 ---
@@ -139,7 +154,7 @@ The Sahel layer `sahel-mitigation-potential` is a vector layer of the countries,
      -l mitigation_europe ../data/processed/mitigation_europe.geojson
    ```
 
-   Alternatively, add the dataset to `DATASETS` in [`scripts/create_mbtiles.py`](../scripts/create_mbtiles.py), which converts with `ogr2ogr` and uploads in one go (the source layer is then the name of the input file).
+   Alternatively, add the dataset to `DATASETS` in [`scripts/create_mbtiles.py`](../scripts/create_mbtiles.py), which converts with `ogr2ogr` and uploads in one go (the source layer is then the name of the input file). It runs from `data-processing/` and reads its inputs from `data/raw/vectors/`, so copy the GeoJSON there first. It also converts and uploads every dataset of `DATASETS` whose file exists, the Sahel tilesets included: comment out the others for the run.
 
 3. **Upload to Mapbox**, either:
    - in Mapbox Studio (Tilesets → New tileset → upload the `.mbtiles`), or
@@ -213,7 +228,7 @@ Edit `app-initial-data/categories.json` and `indicators.json` by hand. The rules
 
 Follow [Running a seed](seeding-data-guide.md#3-running-a-seed): commit the seeding files, then `pnpm data:seed:staging --dry-run`, `pnpm data:seed:staging`, QA, and production from the same commit.
 
-Expected in the dry run: 1 category, the new indicators, the new indicator-data rows, the new default indicators, and no orphans. A validation error usually means a label key or a location ID that doesn't match, or an ID without the `europe-` prefix.
+Expected in the dry run: no orphans, and `categories upserted`, `indicators upserted`, `indicator data upserted` and `default indicators replaced` each higher than in the previous seed by the records added. The counts are totals of the files, not changes (see [Running a seed](seeding-data-guide.md#how-to-run-it)). A validation error usually means a location ID that isn't in `locations.json`, or an ID without the `europe-` prefix. The seed doesn't check the label keys: a missing label only shows in [QA](#8-qa).
 
 The layer can only be linked to the indicator once the indicator is in the database, so the seed comes before [step 6](#6-create-the-layer-in-the-cms).
 
@@ -242,7 +257,8 @@ In the CMS admin of **each environment** (staging, then production), create a la
     {
       "type": "fill",
       "source-layer": "mitigation_europe",
-      "paint": { "fill-color": "#b1b3b1", "fill-opacity": 0.5 }
+      "filter": ["!has", "wetlands_mitigation_AVG"],
+      "paint": { "fill-color": "#b1b3b1", "fill-opacity": "@@#params.opacity" }
     },
     {
       "type": "fill",
@@ -267,8 +283,9 @@ In the CMS admin of **each environment** (staging, then production), create a la
 ```
 
 - `source-layer` must match the `-l` name of the tiles, and the attribute in the filters a property of the GeoJSON.
-- `@@#params.<key>` injects a dynamic parameter: keep the opacity on the class styles, so the opacity slider works.
-- Set the class breaks from the European values (the Sahel breaks, 1000 / 1500 / 2000, may not fit), and use `>=` on the lower bounds so no value falls between two classes.
+- `@@#params.<key>` injects a dynamic parameter: keep the opacity on every style, so the opacity slider works.
+- The "No data" style only draws the countries without the attribute (tippecanoe leaves out null values), so it doesn't show through the class colours.
+- Set the class breaks from the European values, and use `>=` on the lower bounds so no value falls between two classes. In the current source, the wetland averages range from 317 to 1,782 tCO2e/ha (17 countries), so the example's `>2000` class would be empty.
 
 **Legend**, one item per class, in the order of the styles:
 
@@ -318,7 +335,7 @@ On staging, then on production:
 
 - Map with `?region=europe`: the new category is listed in its position, with its cover, in English and French.
 - Opening the category activates the default indicators and shows the layer, with its legend and opacity control.
-- `europe_global` and several countries, including one with partial data and one without: the chart, labels and units; "No data" on the map for countries without values.
+- `europe_global` and several countries, including one with partial data and one without: the chart, labels and units; "No data" on the map for countries without values. Every bar must show a display text, in English and French: a raw key such as `peatland_restoration` is a `label` missing from the indicator's `labels`.
 - The info button and the widget text.
 - River basins and protected areas: no chart, or the chart, depending on the scope decided in [step 1](#1-decide-the-scope).
 - The Sahel category still works as before.

@@ -32,7 +32,7 @@
 
 How the platform's database (Payload CMS on PostgreSQL) gets its content: the seeding files in [`app-initial-data/`](../../app-initial-data), the notebooks that produce them, the tables edited in the CMS instead, and how a seed is run.
 
-Two kinds of content inputs populate the database: via the seeding files or directly through the CMS. Each table of the database (e.g `regions`, `locations`, `categories`, etc.) falls ONLY into one of these categories, so they are either **seeded** or **editable in the CMS** only. The reason for this is to preserve a single source of truth for each type of content and avoid conflicts between the seed and manual edits. Content that is often edited or updated manually (like layers and landscapes) should be kept in the CMS, while big volumes of static data that rarely changes (like locations or indicator data) must be seeded from the JSON files.
+Content reaches the database in one of two ways: from the seeding files, or through the CMS. Each table (e.g. `regions`, `locations`, `categories`) gets its content in only one of these ways: it is either **seeded** or **editable in the CMS**, never both. This keeps a single source of truth for each type of content and avoids conflicts between the seed and manual edits. Content that editors change often (like layers and landscapes) lives in the CMS, while large volumes of static data that rarely change (like locations or indicator data) are seeded from the JSON files.
 
 | Content | Tables | Source of truth | How it gets into the database |
 | --- | --- | --- | --- |
@@ -63,7 +63,7 @@ The schemas of every file are in [`app/scripts/seed/files.ts`](../../app/scripts
 | `categories.json` | 7 | `categories`, `categories_locales`, `categories_rels` (default indicators) | By hand (no notebook) |
 | `indicators.json` | 20 | `indicators`, `indicators_locales` | By hand (no notebook) |
 | `locations.json` | 46,772 (~230 MB) | `locations`, `locations_locales` | Notebooks [`05`](../notebooks/05_locations_preparation.ipynb) (Sahel) and [`05b`](../notebooks/05b_europe_locations_preparations.ipynb) (Europe) |
-| `indicator-data.json` | 93,670 (~70 MB) | `indicator_data` | Notebooks [`06a`](../notebooks/06a_mitigation_data_preparation.ipynb), [`06b`](../notebooks/06b_costs_data_preparation.ipynb), [`07a_UPDATED`](../notebooks/07a_UPDATED_wetlands_inventory_data.ipynb), [`07b`](../notebooks/07b_wetlands_ramsar_data.ipynb), [`07c`](../notebooks/07c_europe_wetlands_atlas_data.ipynb), [`08`](../notebooks/08_ndp_data.ipynb) |
+| `indicator-data.json` | 93,657 (~70 MB) | `indicator_data` | Notebooks [`06a`](../notebooks/06a_mitigation_data_preparation.ipynb), [`06b`](../notebooks/06b_costs_data_preparation.ipynb), [`07a_UPDATED`](../notebooks/07a_UPDATED_wetlands_inventory_data.ipynb), [`07b`](../notebooks/07b_wetlands_ramsar_data.ipynb), [`07c`](../notebooks/07c_europe_wetlands_atlas_data.ipynb), [`08`](../notebooks/08_ndp_data.ipynb) |
 
 ### `regions.json`
 
@@ -175,7 +175,7 @@ The indicators (widgets and/or map layers) of each category. An indicator may ha
 | `unit` | Localized, may be `null` |
 | `description` | Localized Lexical JSON shown in the info button, or `null` |
 | `widget` | Localized Lexical JSON shown above the chart, or `null` |
-| `labels` | Localized map from the `label` keys of the indicator data to display text, or `null`. Since WM-183 the labels live here, not in the indicator data |
+| `labels` | Localized map from the `label` keys of the indicator data to display text, or `null`. The labels live here, not in the indicator data |
 | `category` | ID of a category in `categories.json` |
 | `order` | Integer ≥ 0 |
 
@@ -205,7 +205,7 @@ The geographic areas users can select (search box and map), with their geometry,
 | Field | Notes |
 | --- | --- |
 | `id` | `{region}_{type}_{…}`, e.g. `sahel_global`, `sahel_adminregion_mli`, `sahel_hydrobasin_niger_basin`, `europe_wdpa_0` |
-| `name` | Localized. Only the countries have translations (from `data-processing/data/country-names-translations.csv`) |
+| `name` | Localized. Only the countries have translations (from `data-processing/data/country-names-translations.csv`, a local file, not in git) |
 | `region` | ID of a region in `regions.json` |
 | `code` | ISO3 for countries, HydroBASINS ID for Sahel basins, a generated code for the rest. `region` + `type` + `code` must be unique (database unique index) |
 | `geometry` | GeoJSON `Polygon` or `MultiPolygon`, EPSG:4326. The seed also fills the PostGIS column `geometry_4326` from it |
@@ -215,7 +215,7 @@ The geographic areas users can select (search box and map), with their geometry,
 
 **Notebooks:**
 
-- [`05_locations_preparation.ipynb`](../notebooks/05_locations_preparation.ipynb) — Sahel: global boundary, countries (GADM + OSM), HydroBASINS, WDPA protected areas. Reads from `gs://wetlands-gap-map/original_data`. Also writes `data/processed/locations_simplified.geojson`, which the Sahel indicator-data notebooks read.
+- [`05_locations_preparation.ipynb`](../notebooks/05_locations_preparation.ipynb) — Sahel: global boundary, countries (GADM + OSM), HydroBASINS, WDPA protected areas. Reads from `gs://wetlands-gap-map/original_data`. Also writes `data/processed/locations_simplified.geojson`, the source of the `locations_simplified` tiles in [`scripts/create_mbtiles.py`](../scripts/create_mbtiles.py), which reads it from `data/raw/vectors/`. The indicator-data notebooks read the locations from `locations.json` instead.
 - [`05b_europe_locations_preparations.ipynb`](../notebooks/05b_europe_locations_preparations.ipynb) — Europe: region boundary, countries, river basins, protected areas, from the European Wetlands Atlas data in `data/raw/`. Geometries are simplified (tolerance `0.0075`) and rounded to 4 decimals to keep the file size down. The protected area IDs are the row index of the source file, so they stay stable between runs as long as the file doesn't change.
 
 **Update logic:** both notebooks drop every record of *their* region from `locations.json` and append the newly generated ones, keeping the other regions untouched. They assert that the new IDs don't clash with other regions'. Running the notebook again is safe.
@@ -253,7 +253,7 @@ Chart item fields:
 | `value` | Number (or array of numbers) |
 | `unit` | E.g. `%`, `tCO2e/ha`, `$/ha/yr` |
 | `format` | `number` or `percentage` |
-| `color` | Hex color of the item in the chart |
+| `color` | Hex color of the item in the pie charts. Empty for costs and return on investment; the ranking bars of mitigation take their colour from `type` instead |
 | `type` | `protection` / `restoration` (mitigation, costs, ROI), `""` otherwise |
 | `group` | `wetlands` / `non-wetlands` (mitigation, costs, ROI), `""` otherwise |
 
@@ -262,7 +262,7 @@ Records per indicator and the notebook that generates them:
 | Indicator | Records | Record ID prefix | Notebook |
 | --- | --- | --- | --- |
 | `sahel-wetlands-mitigation-potential` | 27 | `mitigation-` | [`06a_mitigation_data_preparation`](../notebooks/06a_mitigation_data_preparation.ipynb) |
-| `sahel-cost-of-intervention` | 27 | `sahel-costs-` | [`06b_costs_data_preparation`](../notebooks/06b_costs_data_preparation.ipynb) |
+| `sahel-cost-of-intervention` | 14 | `sahel-costs-` | [`06b_costs_data_preparation`](../notebooks/06b_costs_data_preparation.ipynb) |
 | `sahel-return-on-investment` | 23 | `sahel-roi-` | [`06b_costs_data_preparation`](../notebooks/06b_costs_data_preparation.ipynb) |
 | `sahel-wetland-types-get` | 2,068 | `wetland-types-` | [`07a_UPDATED_wetlands_inventory_data`](../notebooks/07a_UPDATED_wetlands_inventory_data.ipynb) (`07a_wetlands_inventory_data` and `07a_DEPRECATED_…` are older versions) |
 | `sahel-wetland-types-ramsar` | 2,067 | `wetland-ramsar-` | [`07b_wetlands_ramsar_data`](../notebooks/07b_wetlands_ramsar_data.ipynb) |
@@ -277,7 +277,7 @@ Records per indicator and the notebook that generates them:
 - Indicator IDs are region-prefixed (`sahel-wetland-types-get`), and location IDs are `{region}_{type}_{code}` (`sahel_adminregion_mli`, `sahel_global`).
 - Labels aren't written into the indicator data: they live in the `labels` of `indicators.json`.
 
-`06b` gives the same cost data to the global location and every country of the region, numbered `sahel-costs-0` (global) then by country ID, so the IDs stay stable while the countries don't change.
+`06b` gives the same cost data to the global location and every country of the region, numbered `sahel-costs-0` (global) then by country ID, so the IDs stay stable while the countries don't change. The committed file predates this: it has 14 cost entries, on the global location and 13 countries, and the next run of `06b` brings them to 27 (26 countries).
 
 Known caveat of the Sahel notebooks (December 2026):
 
@@ -320,7 +320,7 @@ Map layers.
 | `indicators` | Only for `indicator` layers (at least one, all of the same region). Stored in `layers_rels` (`indicators_id`, **ON DELETE CASCADE**) |
 | `region` | Only for `contextual` layers (`region_id`, ON DELETE SET NULL); cleared for the other types |
 
-The COGs and MBTiles behind the layers are produced by [`scripts/create_cogs.py`](../scripts/create_cogs.py) and [`scripts/create_mbtiles.py`](../scripts/create_mbtiles.py), and the layer itself is then created by hand in the CMS.
+The COGs and MBTiles behind the layers are produced by [`scripts/create_cogs.py`](../scripts/create_cogs.py) and [`scripts/create_mbtiles.py`](../scripts/create_mbtiles.py), or with `tippecanoe` in some notebooks (`05b`, `06a`), and the layer itself is then created by hand in the CMS.
 
 ### `landscapes` ([`Landscapes.ts`](../../app/src/cms/collections/Landscapes.ts))
 
@@ -376,7 +376,7 @@ From `app/`, with an env file holding the `DATABASE_URI` of the target database:
 | `pnpm data:seed:staging` | `app/.env.staging` |
 | `pnpm data:seed:production` | `app/.env.production` |
 
-The staging and production URIs are the `DATABASE_URI` config var of the Heroku app.
+The staging and production URIs are the `DATABASE_URI` config var of the Heroku app. `app/.env` is your local file and may point at a shared database rather than a local one: check it before running `data:seed:dev`.
 
 Options:
 
@@ -406,7 +406,9 @@ pnpm data:seed:production
 # → smoke test on production
 ```
 
-Before writing, the seed prints the target (`🌱 Seeding staging (host/db) from …`). **Check it**: the env files of your machine may point anywhere. Output lines starting with ✏️ are tables with changes; the run ends with `✅ Done: N rows written` (or `↩️ Dry run rolled back: N rows would be written`).
+Before writing, the seed prints the target (`🌱 Seeding staging (host/db) from …`). **Check it**: the env files of your machine may point anywhere. Each step then prints how many rows it deleted or upserted (`✏️  locations upserted: 46772`; ✏️ marks any count above 0), and the run ends with `✅ Done: N rows written` (or `↩️ Dry run rolled back: N rows would be written`).
+
+These counts are totals, not changes: an upsert writes every record of the files, changed or not, so an unchanged file still shows all its rows. In the dry run, check that no orphans are listed and that each `… upserted` count matches the records of its file. The actual changes are in the `git diff` of the seeding files.
 
 On an empty database (to test migrations), apply the migrations first and seed with `PAYLOAD_MIGRATING=true`, so Payload doesn't push the schema itself:
 
@@ -417,7 +419,15 @@ PAYLOAD_MIGRATING=true pnpm data:seed:dev
 
 ### Before seeding
 
-- **Back up** staging/production first: `pg_dump -Fc "$DATABASE_URI" > <env>-$(date +%F).dump`.
+- **Back up** staging/production first. The URI is in the env file, not in your shell, so read it from there:
+
+  ```bash
+  cd app
+  DATABASE_URI=$(grep '^DATABASE_URI=' .env.staging | cut -d= -f2- | tr -d '"')   # or .env.production
+  pg_dump -Fc "${DATABASE_URI:?not found in the env file}" > staging-$(date +%F).dump
+  ```
+
+  `${DATABASE_URI:?…}` stops if the URI is empty: `pg_dump ""` would otherwise back up the default local database without any error.
 - **Schema up to date**: the target database must have every migration of the branch applied (deployments run `payload migrate`; in development Payload pushes the schema on start). Seeding a new field before its migration fails.
 - **Covers uploaded**: any new `cover` filename must exist in the target's `media` collection. Media are per-environment, so upload in staging *and* production.
 - **Files up to date**: `git lfs pull`, and run the notebooks in order (`05`/`05b` before the indicator-data notebooks), since indicator data must point at existing locations.
@@ -441,7 +451,7 @@ All failures of a check are reported together, so one run lists everything to fi
 
 ### Update logic
 
-- **Upsert by ID.** A record whose `id` exists is updated, a new one is inserted. `createdAt` is kept; every other column, including `updatedAt`, takes the file's value.
+- **Upsert by ID.** A record whose `id` exists is updated, a new one is inserted. `createdAt` is kept, `updatedAt` is set to the time of the seed (for every row, changed or not), and every other column takes the file's value.
 - **The file is the whole truth.** Fields set to `null` in the file become `null` in the database (e.g. removing a `cover` clears it). Anything changed in the database by other means is overwritten on the next seed.
 - **Translations** are upserted per record and locale (`_locales` tables, keyed by locale + parent ID). A locale block that omits an optional field writes `null` for it; required localized fields (`name`, the region intro texts) fall back to the English value. Always include the required fields in a translated block, or the export will later write the English value as if it were a translation.
 - **Default indicators** (`categories_rels`, `path = 'defaultIndicators'`) have no natural key: they are deleted and reinserted as a whole, in the order of the file.
@@ -472,6 +482,21 @@ Fix it in the CMS first (unlink or repoint the layer/landscape), then seed again
 Deleting a record cascades to its translations and to the `_rels` rows pointing at it (e.g. `layers_rels` for an indicator, which is why those references block the deletion). Other foreign keys between seeded tables are ON DELETE SET NULL, so remove the dependent records from the files too (e.g. the indicator data of a removed indicator): the checks reject a file that still references a removed record.
 
 ### After seeding
+
+**Check the row counts.** Every seeded table must hold exactly as many rows as its file has records (the seed fails on orphans, so there can't be more). From `app/`, with `DATABASE_URI` read from the env file as for the [backup](#before-seeding):
+
+```bash
+node -e 'for (const f of ["regions", "locations", "categories", "indicators", "indicator-data"]) console.log(f, require(`../app-initial-data/${f}.json`).length)'
+
+psql "${DATABASE_URI:?not found in the env file}" -c "
+  SELECT 'regions' AS seeded_table, count(*) FROM regions
+  UNION ALL SELECT 'locations', count(*) FROM locations
+  UNION ALL SELECT 'categories', count(*) FROM categories
+  UNION ALL SELECT 'indicators', count(*) FROM indicators
+  UNION ALL SELECT 'indicator-data', count(*) FROM indicator_data"
+```
+
+A difference means the seed didn't run against this database or from these files: check the target it printed and the commit.
 
 On staging, this is the QA that gates the production seed; on production, a quick check that the seed went as on staging. Smoke test the environment: the map for each region (`?region=sahel`, `?region=europe`), every category and its indicator charts, a few locations of each type (search included), in English and French; the landscapes list and one landscape with its map and chart steps; and check that the CMS still refuses to edit the seeded collections.
 

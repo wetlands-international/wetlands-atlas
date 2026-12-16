@@ -47,6 +47,8 @@ The read-only collections (regions, locations, categories, indicators, indicator
 - Media, layers, landscapes and FAQs are edited in the CMS and never seeded. For local work, restore a staging backup.
 - `pnpm data:export:<env>` regenerates the files from a database, translations included.
 
+The files, the notebooks that produce them, the CMS tables and the full seed procedure are described in [`data-processing/docs/seeding-data-guide.md`](data-processing/docs/seeding-data-guide.md).
+
 ## Deployment
 
 ### Architecture
