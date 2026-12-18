@@ -32,7 +32,7 @@ Step-by-step guide to add a **Climate Mitigation Potential** topic to the Europe
 
 The chart data covers the global location (`sahel_global`) and the countries (`admin_region`), not the river basins or protected areas.
 
-**What exists for Europe.** Nothing. A `europe-climate-mitigation-potential` category with `europe-wetlands-mitigation-potential` and `europe-wetlands-ecosystems-typology` indicators existed in the seeding files without data, and was removed in commit `d52fc4d` (WM-121). Its JSON can be recovered from the parent commit as a starting point:
+**What exists for Europe.** Nothing. A `europe-climate-mitigation-potential` category with `europe-wetlands-mitigation-potential` and `europe-wetlands-ecosystems-typology` indicators existed in the seeding files without data, and was removed in commit `d52fc4d`. Its JSON can be recovered from the parent commit as a starting point:
 
 ```bash
 git show d52fc4d^:app-initial-data/categories.json | git lfs smudge > /tmp/categories-before.json

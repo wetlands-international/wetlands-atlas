@@ -49,7 +49,7 @@ Common conventions for all files:
 
 - Each file is a JSON array of records, formatted like `JSON.stringify(data, null, 2)` (the notebooks write with `indent=2, ensure_ascii=False` to keep the same formatting and avoid noisy diffs).
 - **Translations**: the English values sit at the top level of the record, other locales in a `locale` block (`"locale": { "fr": { "name": "…" } }`). Any field may be left out of a locale; Payload then falls back to English when reading. Records without translations don't need a `locale` block. The supported locales come from [`app/src/i18n/routing.ts`](../../app/src/i18n/routing.ts).
-- **IDs carry their region** (WM-100): `{region}-{slug}` for categories and indicators, `{region}_{type}_{code}` for locations (with `_` as separator). The seed rejects IDs without the prefix.
+- **IDs carry their region**: `{region}-{slug}` for categories and indicators, `{region}_{type}_{code}` for locations (with `_` as separator). The seed rejects IDs without the prefix.
 - **Covers** (regions, categories) are the `filename` of an image already uploaded to the CMS `media` collection, not an ID.
 - Rich-text fields (`description`, `widget` of indicators) are **Lexical JSON** (the editor format of Payload).
 
@@ -67,7 +67,7 @@ The schemas of every file are in [`app/scripts/seed/files.ts`](../../app/scripts
 
 ### `regions.json`
 
-The regions users can explore. Each published region needs exactly one location of type `global`. The `other` region is unpublished and has no locations: it holds the landscapes outside every published region (WM-118), which still appear on the global map.
+The regions users can explore. Each published region needs exactly one location of type `global`. The `other` region is unpublished and has no locations: it holds the landscapes outside every published region, which still appear on the global map.
 
 ```json
 {
