@@ -3,6 +3,11 @@ Wetlands - Data Processing
 
 Data processing notebooks and scripts for the Wetlands project.
 
+Guides:
+
+- [Seeding data and database content](docs/seeding-data-guide.md): the seeding files of `app-initial-data/`, the notebooks that produce them, the tables managed in the CMS, and how to run a seed.
+- [Adding climate mitigation potential data for Europe](docs/europe-climate-mitigation-guide.md): step by step, from the notebook to the map layer in the CMS.
+
 --------
 
 ## Setup
